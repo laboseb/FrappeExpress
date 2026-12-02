@@ -1,9 +1,50 @@
+<p align="center"><img src="res/logo_complet.png" alt="Frappe Express" width="360"></p>
+
 # Frappe Express
 
-Outil Windows (Rust / Win32 natif) d'insertion de textes prédéfinis au curseur, dans toutes les applications : abréviations, mise en forme, images, valeurs secrètes insérées uniquement dans un champ masqué, thème clair / sombre.
+**L'efficacité au bout des doigts** : insertion de textes prédéfinis au curseur, dans toutes les applications Windows.
 
-- Version : 2.2.2
-- Compilation : `build_all.cmd` (Rust, Visual Studio Build Tools, Inno Setup 7.1)
-- Historique : [HISTORIQUE.md](HISTORIQUE.md) — mode d'emploi détaillé : [LISEZMOI.txt](LISEZMOI.txt)
+Outil natif Win32 écrit en Rust, pour Windows 10 et 11.
 
-© Nov. 2026 S.BAILLEUL — Freeware sans garantie.
+## Télécharger
+
+- **Version actuelle : 2.2.2** (historique dans [HISTORIQUE.md](HISTORIQUE.md))
+- **Mode d'emploi (PDF)** : [livrables/FrappeExpress-Mode-emploi-2.2.2.pdf](livrables/FrappeExpress-Mode-emploi-2.2.2.pdf)
+- **Sources** : bouton vert **Code**, puis **Download ZIP**.
+- L'exécutable et l'installateur se génèrent avec `build_all.cmd` (voir « Compiler »).
+
+## Fonctions principales
+
+- Abréviations déclenchées à la frappe (préfixe configurable) ou par la mini-fenêtre de recherche.
+- Textes mis en forme (gras, couleurs, surlignage…), police propre à chaque texte, image avant ou après le texte, variables `{date}`, `{heure}`, `{utilisateur}`, `{presse-papiers}`.
+- **Valeurs secrètes** : insérées uniquement dans un champ « mot de passe » masqué (Win32, UI Automation, MSAA), avec analyse en direct du champ actif.
+- Thème clair ou sombre, fenêtre Paramètres, aide intégrée et mode d'emploi PDF.
+- Installateur Inno Setup (pour l'utilisateur ou pour tous les utilisateurs).
+
+## Compiler
+
+Prérequis : [Rust](https://rustup.rs) avec les outils de compilation Visual Studio (C++), et Inno Setup 6.4 à 7.x.
+
+```
+build_all.cmd
+```
+
+Le script lance les tests, compile `FrappeExpress.exe` et génère l'installateur dans `dist\`.
+Le numéro de version se change uniquement dans `Cargo.toml`.
+
+## Contenu
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `src/` | Code source Rust |
+| `res/` | Logo, icône, splash screen, images de l'installateur, manifeste |
+| `res/aide/` | Illustrations de l'aide intégrée |
+| `outils/documentation/` | Scripts Python qui génèrent les illustrations et le mode d'emploi PDF |
+| `livrables/` | Mode d'emploi PDF |
+| `setup.iss` | Script Inno Setup |
+| `HISTORIQUE.md` | Historique des versions |
+| `LISEZMOI.txt` | Notice détaillée (compilation, installation) |
+
+## Licence
+
+© Nov. 2026 S. BAILLEUL — Freeware sans garantie.
