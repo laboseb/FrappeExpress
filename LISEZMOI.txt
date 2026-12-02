@@ -1,0 +1,76 @@
+﻿============================================================================
+  FRAPPE EXPRESS — version 2.2.2
+  Insertion de textes prédéfinis au curseur, dans toutes les applications
+  L'efficacité au bout des doigts
+============================================================================
+
+CONTENU DE L'ARCHIVE
+  src\            Code source Rust
+  res\            Logo (logo_source.png), icône, splash screen, images de
+                  l'installateur, manifeste
+  res\aide\       Illustrations de l'aide intégrée (incluses dans l'exécutable)
+  build.rs        Génère les ressources (icône, version) à la compilation
+  Cargo.toml      Projet Rust : le NUMÉRO DE VERSION se change ici uniquement
+  setup.iss       Script de l'installateur Inno Setup
+  build_all.cmd   Compilation complète en un double-clic
+  HISTORIQUE.md   Historique des versions
+
+COMPILER (pas à pas)
+  1. Décompressez l'archive dans un dossier, par exemple C:\Dev\FrappeExpress
+     (évitez les dossiers synchronisés OneDrive).
+  2. Double-cliquez sur build_all.cmd. Le script :
+       - lance les tests unitaires ;
+       - compile l'exécutable (le premier passage prend 1 à 2 minutes,
+         le temps de télécharger les dépendances) ;
+       - génère l'installateur avec Inno Setup (6.4 à 7.x, testé avec 7.1.0).
+  3. Résultat dans le dossier dist\ :
+       FrappeExpress.exe                  exécutable autonome (portable)
+       FrappeExpress-Setup-2.2.2.exe      installateur
+
+  Prérequis : Rust (https://rustup.rs) avec les outils de compilation
+  Visual Studio (C++), et Inno Setup.
+
+INSTALLER
+  Lancez FrappeExpress-Setup-x.y.z.exe :
+    - « Installer pour moi uniquement » : sans droits administrateur.
+    - « Installer pour tous les utilisateurs » : droits administrateur ;
+      l'option « Démarrer avec Windows » s'applique alors à toutes les sessions.
+  Installation silencieuse : FrappeExpress-Setup-x.y.z.exe /VERYSILENT /ALLUSERS
+                             /TASKS="autostart"
+
+  Mise à jour : relancez simplement le nouvel installateur (l'instance en
+  cours est fermée automatiquement). Vos textes sont conservés
+  (%APPDATA%\FrappeExpress\config.dat, chiffré avec une clé propre à
+  votre compte Windows). Les fichiers des versions précédentes sont
+  convertis automatiquement.
+
+  Changer de PC : Fichier > Exporter > Export personnel, puis import sur le
+  nouveau poste avec le même compte (Active Directory).
+
+  Version 2.0 : les mots de passe ne s'insèrent que dans un champ « mot de
+  passe » (texte masqué). Pour une console ou le bureau à distance, recréez
+  le mot de passe en cochant « Utilisable aussi hors d'un champ mot de passe ».
+
+  Désinstallation : Paramètres Windows > Applications > Frappe Express.
+
+UTILISER
+  - Tapez ;bjr dans n'importe quelle application : le texte est inséré.
+  - Ctrl+Alt+Espace : mini-fenêtre de choix d'un texte.
+  - Clic sur l'icône près de l'horloge : gestion des textes et paramètres.
+  - Ctrl+Alt+F : afficher la fenêtre de gestion.
+  - Ctrl+P : paramètres (thème clair / sombre, raccourcis, police...).
+  - F1 : aide illustrée intégrée.
+
+DOCUMENTATION ET IMAGES (facultatif, Python 3 + Pillow + ReportLab)
+  outils\documentation\gen_images.py  res [logo]   icône, emblème, splash,
+                                                   assistant (depuis le logo)
+  outils\documentation\gen_help.py    res\aide res\app_icon_256.png
+  outils\documentation\gen_window.py  res\aide <dossier> res <version>
+  outils\documentation\manuel.py      mode d'emploi PDF
+  Pour un logo plus net, remplacez res\logo_source.png par une version haute
+  définition (même composition) et relancez gen_images.py.
+
+LICENCE
+  © Nov. 2026 S.BAILLEUL - Freeware sans garantie - AI Claude Opus 5.5
+  Utilisation et diffusion gratuites. Logiciel fourni « tel quel »,
+  sans garantie d'aucune sorte.
