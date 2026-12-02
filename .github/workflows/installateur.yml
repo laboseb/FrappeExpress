@@ -1,0 +1,58 @@
+# Fabrique FrappeExpress-Setup-x.y.z.exe sur une machine Windows de GitHub
+# et le publie dans « Releases » (téléchargement), avec l'exécutable seul et le PDF.
+# Se lance à chaque envoi sur main, ou à la main : onglet Actions › Installateur › Run workflow.
+name: Installateur
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version (Cargo.toml)
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: Tests
+        run: cargo test --release --quiet
+
+      - name: Compilation
+        run: cargo build --release
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\FrappeExpress.exe dist\FrappeExpress.exe
+          & $iscc.FullName /Q "/DAppVersion=${{ steps.ver.outputs.version }}" setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist
+
+      - name: Publication (Releases)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $files = @("dist\FrappeExpress-Setup-$v.exe", "dist\FrappeExpress.exe") + (Get-ChildItem livrables\*.pdf | ForEach-Object { $_.FullName })
+          gh release view "v$v" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "v$v" @files --clobber
+          } else {
+            gh release create "v$v" @files --title "Frappe Express $v" --notes "Installateur Windows 10/11 : FrappeExpress-Setup-$v.exe (pour vous seul, sans droits administrateur, ou pour tous les utilisateurs). FrappeExpress.exe : version portable. Nouveautés : voir HISTORIQUE.md."
+          }
+          exit 0

@@ -8,10 +8,10 @@ Outil natif Win32 écrit en Rust, pour Windows 10 et 11.
 
 ## Télécharger
 
+- **Installateur Windows** : page [Releases](../../releases/latest), fichier `FrappeExpress-Setup-2.2.2.exe`
 - **Version actuelle : 2.2.2** (historique dans [HISTORIQUE.md](HISTORIQUE.md))
 - **Mode d'emploi (PDF)** : [livrables/FrappeExpress-Mode-emploi-2.2.2.pdf](livrables/FrappeExpress-Mode-emploi-2.2.2.pdf)
 - **Sources** : bouton vert **Code**, puis **Download ZIP**.
-- L'exécutable et l'installateur se génèrent avec `build_all.cmd` (voir « Compiler »).
 
 ## Fonctions principales
 
