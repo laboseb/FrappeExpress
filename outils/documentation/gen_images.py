@@ -85,7 +85,7 @@ im.paste(lg, ((W - lg.width) // 2, 16))
 d = ImageDraw.Draw(im)
 d.line([40, 252, W - 40, 252], fill=(222, 214, 202), width=1)
 t1 = "© Nov. 2026 S.BAILLEUL"
-t2 = "Freeware sans garantie  ·  AI Claude Opus 5.5"
+t2 = "Distribué sous licence GNU GPL v3 ou ultérieure  ·  AI Claude Opus 5.5"
 f1, f2 = font(FB, 12), font(FR, 10)
 d.text(((W - d.textlength(t1, font=f1)) / 2, 260), t1, font=f1, fill=NAVY2)
 d.text(((W - d.textlength(t2, font=f2)) / 2, 278), t2, font=f2, fill=(120, 128, 138))

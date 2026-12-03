@@ -1,4 +1,4 @@
-# Mode d'emploi PDF illustré de Frappe Express (freeware).
+# Mode d'emploi PDF illustré de Frappe Express (logiciel libre, GNU GPL v3 ou ultérieure).
 import os
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -195,7 +195,7 @@ def draw_cover(c, doc):
     c.drawString(22 * mm, H - 160 * mm, "Mode d'emploi illustré")
     c.setFont("Sans", 11)
     c.setFillColor(SAND)
-    c.drawString(22 * mm, H - 169 * mm, f"Version {VERSION}  ·  Windows 10 et 11  ·  Logiciel gratuit (freeware)")
+    c.drawString(22 * mm, H - 169 * mm, f"Version {VERSION}  ·  Windows 10 et 11  ·  Logiciel libre (GNU GPL v3)")
     # bas de page blanc : promesse
     y = H * 0.38 - 16 * mm
     c.setFillColor(TXT)
@@ -217,7 +217,7 @@ def draw_cover(c, doc):
         c.drawString(30 * mm, yy - 3 * mm, b)
     c.setFont("Sans", 8.5)
     c.setFillColor(MUTED)
-    c.drawString(22 * mm, 14 * mm, "© Nov. 2026 S.BAILLEUL  ·  Freeware sans garantie  ·  Logiciel gratuit, librement utilisable et diffusable.")
+    c.drawString(22 * mm, 14 * mm, "© Nov. 2026 S.BAILLEUL  ·  Distribué sous licence GNU GPL v3 ou ultérieure  ·  Logiciel libre, sans garantie.")
     c.restoreState()
 
 
@@ -238,7 +238,7 @@ def draw_page(c, doc):
     c.line(20 * mm, 13 * mm, W - 20 * mm, 13 * mm)
     c.setFont("Sans", 8)
     c.setFillColor(MUTED)
-    c.drawString(20 * mm, 8.5 * mm, "Frappe Express — © Nov. 2026 S.BAILLEUL — freeware sans garantie")
+    c.drawString(20 * mm, 8.5 * mm, "Frappe Express — © Nov. 2026 S.BAILLEUL — licence GNU GPL v3 ou ultérieure")
     c.drawRightString(W - 20 * mm, 8.5 * mm, f"Page {doc.page}")
     c.restoreState()
 
@@ -616,15 +616,17 @@ story += chapter(14, "Désinstallation et licence")
 story.append(P("Désinstaller", "h2"))
 story.append(P("Paramètres Windows › Applications › <b>Frappe Express</b> › Désinstaller. Frappe Express est fermé automatiquement. "
                f"Vos textes ({code('%APPDATA%\\FrappeExpress')}) sont conservés : supprimez ce dossier pour les effacer définitivement."))
-story.append(P("Licence freeware", "h2"))
+story.append(P("Licence", "h2"))
 story += bullets([
-    "<b>© Nov. 2026 S.BAILLEUL</b> — Freeware sans garantie — réalisé avec l'IA Claude Opus 5.5.",
-    "Frappe Express est un <b>logiciel gratuit</b> : vous pouvez l'utiliser, le copier et le diffuser librement, à titre personnel ou professionnel.",
-    "Il ne peut pas être vendu, ni diffusé sous une forme modifiée sous le nom Frappe Express.",
+    "<b>© Nov. 2026 S.BAILLEUL</b> — <b>Distribué sous licence GNU GPL v3 ou ultérieure</b> — réalisé avec l'IA Claude Opus 5.5.",
+    "Frappe Express est un <b>logiciel libre</b> : vous pouvez l'utiliser, l'étudier, le copier, le modifier et le redistribuer selon les termes de la GNU General Public License, version 3 ou (à votre choix) toute version ultérieure.",
+    "Toute version redistribuée, modifiée ou non, doit rester sous cette même licence et être accompagnée de son code source.",
+    "Code source et texte complet de la licence : <b>github.com/laboseb/FrappeExpress</b> (fichier LICENSE).",
     "Il est fourni <b>« en l'état », sans garantie</b> d'aucune sorte. L'auteur ne saurait être tenu responsable d'un dommage lié à son utilisation.",
     "Aucune donnée n'est collectée ni transmise : Frappe Express fonctionne entièrement hors ligne.",
 ])
 story.append(KeepTogether([P("Historique des versions", "h2")] + table(["Version", "Principales évolutions"], [
+    ["2.2.3", "Frappe Express devient un logiciel libre, distribué sous licence GNU GPL v3 ou ultérieure."],
     ["2.2.2", "Valeurs secrètes : recherche approfondie du champ dans les panneaux d'extension de navigateur ; fenêtre au contenu non décrit signalée « impossible de vérifier ». Rafraîchissement du cache d'icônes à l'installation."],
     ["2.2.1", "Correctif de l'aperçu de l'image : le texte ne se décale plus et n'est plus coupé."],
     ["2.2.0", "Nouvelle identité visuelle : logo, icône, bandeaux bleu marine et beige-or, installateur et splash screen, mode d'emploi ; aperçu de l'image dans la zone de texte, avant ou après le texte."],
