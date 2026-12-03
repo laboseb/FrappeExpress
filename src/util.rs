@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Fonctions utilitaires : chaînes UTF-16, DPI, chemins, registre, journal.
 
 use std::path::PathBuf;

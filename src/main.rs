@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Frappe Express — insertion de textes prédéfinis au curseur, dans toutes les applications.
 //!
 //! Arguments de ligne de commande :

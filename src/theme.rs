@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Thème clair / sombre de l'interface (version 2.0).
 //!
 //! - Réglage : « Comme Windows » (suit Paramètres Windows › Personnalisation › Couleurs),

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Aide intégrée : fenêtre native avec sommaire, contenu mis en forme et illustrations.
 //! Les illustrations PNG sont incluses dans l'exécutable et décodées par GDI+.
 
@@ -410,8 +412,10 @@ static TOPICS: &[Topic] = &[
         title: "Historique des versions",
         blocks: &[
             B::H("Historique des versions"),
-            B::P("© Nov. 2026 S.BAILLEUL — Freeware sans garantie — AI Claude Opus 5.5."),
+            B::P("© Nov. 2026 S.BAILLEUL — Distribué sous licence GNU GPL v3 ou ultérieure — AI Claude Opus 5.5."),
             B::P("Numérotation MAJEUR.MINEUR.CORRECTIF : majeur pour un changement incompatible, mineur pour une nouvelle fonction, correctif pour une correction."),
+            B::H("Version 2.2.3"),
+            B::Li("Frappe Express devient un logiciel libre, distribué sous licence GNU GPL v3 ou ultérieure. Sources : github.com/laboseb/FrappeExpress."),
             B::H("Version 2.2.2"),
             B::Li("Valeurs secrètes : recherche approfondie du champ quand l'application ne désigne qu'une fenêtre (panneaux d'extension de navigateur comme Bitwarden, fenêtres surgissantes). Une fenêtre au contenu non décrit est signalée « impossible de vérifier » et non plus « aucun champ »."),
             B::Li("Installateur : rafraîchit le cache d'icônes de Windows (l'ancien logo pouvait rester affiché dans la barre des tâches)."),

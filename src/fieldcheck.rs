@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Version 2.0 : un mot de passe n'est inséré que dans un champ « mot de passe » (texte masqué).
 //!
 //! Le champ qui a le focus clavier dans l'application active est examiné de deux façons :

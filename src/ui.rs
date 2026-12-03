@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Interface Win32 native : fenêtre de gestion (redimensionnable), fenêtre Paramètres,
 //! mini-fenêtre de choix, icône de notification. Thème clair / sombre : voir theme.rs.
 
@@ -5356,7 +5358,7 @@ fn about() {
              par abréviation ou par la mini-fenêtre.\n\n\
              Vos textes sont chiffrés (AES-256-GCM) avec une clé propre à votre compte Windows :\n{}\n\n\
              Fichier : {}\n\n\
-             © Nov. 2026 S.BAILLEUL  -  Freeware sans garantie  -  AI Claude Opus 5.5",
+             © Nov. 2026 S.BAILLEUL  -  Distribué sous licence GNU GPL v3 ou ultérieure  -  AI Claude Opus 5.5",
             APP_VERSION,
             BUILD_DATE,
             crate::crypto::current_account_name(),

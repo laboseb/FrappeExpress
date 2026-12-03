@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Crochet clavier bas niveau (WH_KEYBOARD_LL) exécuté dans un thread dédié.
 //!
 //! Principes retenus (corrections du prototype) :

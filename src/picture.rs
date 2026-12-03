@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Images associées aux textes : import (fichier ou presse-papiers), redimensionnement,
 //! conversion en PNG, et formats d'échange pour le collage enrichi (DIB, RTF, HTML).
 

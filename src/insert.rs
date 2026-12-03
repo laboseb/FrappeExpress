@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Insertion du texte au curseur de l'application active :
 //! frappe Unicode simulée, ou collage via le presse-papiers (sauvegardé puis restauré).
 //! Textes avec image : collage enrichi en un seul geste (RTF + HTML + image + texte brut) ;

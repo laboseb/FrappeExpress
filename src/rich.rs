@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Mise en forme du texte : segments (gras, italique, souligné, barré, taille, couleur,
 //! surlignage) et documents de collage enrichi RTF / HTML (avec image facultative).
 //!

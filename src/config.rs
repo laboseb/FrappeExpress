@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 //! Configuration persistante, chiffrée : %APPDATA%\FrappeExpress\config.dat
 //! (l'ancien fichier en clair config.json de la 1.0 est migré puis supprimé automatiquement).
 
