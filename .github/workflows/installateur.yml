@@ -48,7 +48,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          $files = @("dist\FrappeExpress-Setup-$v.exe", "dist\FrappeExpress.exe") + (Get-ChildItem livrables\*.pdf | ForEach-Object { $_.FullName })
+          Copy-Item livrables\FrappeExpress-Mode-emploi.pdf "dist\FrappeExpress-Mode-emploi-$v.pdf"
+          $files = @("dist\FrappeExpress-Setup-$v.exe", "dist\FrappeExpress.exe", "dist\FrappeExpress-Mode-emploi-$v.pdf")
           gh release view "v$v" *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload "v$v" @files --clobber
