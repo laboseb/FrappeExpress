@@ -310,7 +310,7 @@ story.append(box("Préférez des abréviations sans accent. Les textes, eux, peu
 story += chapter(5, "La fenêtre de gestion")
 story.append(img(os.path.join(HERE, "fenetre_hd.png"), 166, "La fenêtre principale, telle qu'elle s'affiche sous Windows 10/11, et ses sept zones."))
 story += table(["Zone", "Rôle"], [
-    ["① Mes textes", f"Liste <b>numérotée</b>, triée par abréviation, avec des lignes alternées pour la lisibilité. Le champ <i>Rechercher</i> filtre la liste ({kbd('Échap')} l'efface). La colonne <b>Usages</b> compte les insertions."],
+    ["① Mes textes", f"Liste <b>numérotée</b>, triable par abréviation, libellé ou usages (clic sur l'en-tête), avec des lignes alternées pour la lisibilité. Le champ <i>Rechercher</i> filtre la liste ({kbd('Échap')} l'efface). La colonne <b>Usages</b> compte les insertions."],
     ["② Créer", f"<b>Nouveau texte</b> ({kbd('Ctrl')}+{kbd('N')}) et <font color='#6A3D9A'><b>Nouvelle valeur secrète</b></font> (violet, {kbd('Ctrl')}+{kbd('Maj')}+{kbd('N')}) : saisie masquée directe."],
     ["③ Détail du texte", "Abréviation (1 à 30 caractères, sans espace, unique), libellé facultatif, texte à insérer (plusieurs lignes possibles) et image facultative."],
     ["④ Police du texte", "Police et taille propres à ce texte ; <b>Par défaut</b> revient à la police du collage enrichi (réglage général)."],
@@ -329,10 +329,15 @@ story.append(P("Le bouton <b>Police</b> du détail choisit le nom et la taille d
 story.append(P("Dupliquer un texte", "h2"))
 story.append(P(f"<b>Dupliquer</b> ({kbd('Ctrl')}+{kbd('D')}) prépare un nouveau texte à partir de celui qui est affiché — contenu, mise en forme, police, image — "
                "avec une abréviation libre (ex. <i>rdv2</i>) à compléter, puis <b>Enregistrer</b>. Non disponible pour un mot de passe."))
+story.append(KeepTogether([P("Trier la liste (version 2.2.4)", "h2")] + bullets([
+    "<b>Clic sur l'en-tête « Abréviation »</b> (ou « N° ») : tri de A à Z ; nouveau clic : de Z à A.",
+    "<b>Clic sur l'en-tête « Libellé »</b> : tri des libellés de A à Z, puis de Z à A. Majuscules et accents sont ignorés.",
+    "Une petite flèche dans l'en-tête indique la colonne et le sens du tri ; le tri choisi est <b>mémorisé</b>.",
+])))
 story.append(KeepTogether([P("Compteur d'usage", "h2"),
     P("La colonne <b>Usages</b> indique combien de fois chaque texte a été inséré (par abréviation ou par la mini-fenêtre), de 0 à 9999. "
       "C'est un simple aperçu statistique : il est conservé dans un export personnel et remis à zéro dans un export partageable.")] + bullets([
-    "<b>Clic sur l'en-tête « Usages »</b> : trie la liste du plus utilisé au moins utilisé ; nouveau clic : retour à l'ordre alphabétique.",
+    "<b>Clic sur l'en-tête « Usages »</b> : trie la liste du plus utilisé au moins utilisé ; nouveau clic : retour au tri par abréviation.",
     "<b>Clic droit sur une ligne</b> : remettre à zéro le compteur de ce texte, ou tous les compteurs.",
     "<b>Fichier › Remettre à zéro tous les compteurs d'usage</b> : remise à zéro générale, avec confirmation.",
     "La barre d'état affiche le total des insertions.",
@@ -420,6 +425,16 @@ story += bullets([
     "Cochez <b>Entrée à la fin</b> à la création pour valider la connexion automatiquement après la saisie ; ce réglage n'est plus modifiable ensuite.",
     "Il est exclu de la recherche ; les variables (<i>{date}</i>…) n'y sont pas interprétées ; il n'a jamais de mise en forme, de police propre ni d'image, et ne peut pas être dupliqué.",
 ])
+story.append(P("Abréviation masquée : le secret parfait (version 2.2.4)", "h2"))
+story.append(P("À la création d'une valeur secrète, cochez <b>« Masquer aussi l'abréviation »</b>. L'abréviation se saisit alors en points et, une fois la valeur enregistrée, "
+               "elle n'est <b>plus jamais affichée</b> : ni dans la liste (●●●●●●), ni dans l'éditeur, la mini-fenêtre, les messages ou le journal. "
+               "Seul le <b>libellé</b>, obligatoire dans ce cas, reste visible pour mémoire."))
+story += bullets([
+    "Vous devez <b>retenir l'abréviation</b> : c'est elle que vous tapez, de mémoire, dans le champ mot de passe. Personne ne peut la retrouver en regardant votre écran.",
+    "La recherche et la mini-fenêtre ignorent une abréviation masquée (elles ne doivent rien laisser deviner) : on retrouve la valeur par son libellé.",
+    "Ces valeurs sont rangées en fin de liste, par libellé, quel que soit le tri choisi.",
+])
+story.append(box("Abréviation oubliée ? Elle ne peut pas être retrouvée : <b>Supprimer</b> la valeur secrète, puis la recréer.", "warn"))
 story.append(P("Uniquement dans un champ « mot de passe » (version 2.0)", "h2"))
 story.append(P("Un mot de passe n'est inséré que si le curseur se trouve dans un <b>champ « mot de passe »</b>, c'est-à-dire un champ dont le contenu est masqué à l'écran. "
                "Ailleurs (Bloc-notes, messagerie, traitement de texte…), <b>rien n'est inséré</b> : l'abréviation tapée est effacée et une notification l'indique. "
@@ -626,6 +641,7 @@ story += bullets([
     "Aucune donnée n'est collectée ni transmise : Frappe Express fonctionne entièrement hors ligne.",
 ])
 story.append(KeepTogether([P("Historique des versions", "h2")] + table(["Version", "Principales évolutions"], [
+    ["2.2.4", "Tri de la liste A-Z / Z-A par abréviation ou libellé (clic sur l'en-tête, mémorisé) ; valeurs secrètes à abréviation masquée (secret parfait)."],
     ["2.2.3", "Frappe Express devient un logiciel libre, distribué sous licence GNU GPL v3 ou ultérieure."],
     ["2.2.2", "Valeurs secrètes : recherche approfondie du champ dans les panneaux d'extension de navigateur ; fenêtre au contenu non décrit signalée « impossible de vérifier ». Rafraîchissement du cache d'icônes à l'installation."],
     ["2.2.1", "Correctif de l'aperçu de l'image : le texte ne se décale plus et n'est plus coupé."],
