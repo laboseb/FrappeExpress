@@ -1,5 +1,5 @@
 ﻿============================================================================
-  FRAPPE EXPRESS — version 2.2.2
+  FRAPPE EXPRESS — version 2.2.3
   Insertion de textes prédéfinis au curseur, dans toutes les applications
   L'efficacité au bout des doigts
 ============================================================================
@@ -25,7 +25,7 @@ COMPILER (pas à pas)
        - génère l'installateur avec Inno Setup (6.4 à 7.x, testé avec 7.1.0).
   3. Résultat dans le dossier dist\ :
        FrappeExpress.exe                  exécutable autonome (portable)
-       FrappeExpress-Setup-2.2.2.exe      installateur
+       FrappeExpress-Setup-2.2.3.exe      installateur
 
   Prérequis : Rust (https://rustup.rs) avec les outils de compilation
   Visual Studio (C++), et Inno Setup.
@@ -71,6 +71,9 @@ DOCUMENTATION ET IMAGES (facultatif, Python 3 + Pillow + ReportLab)
   définition (même composition) et relancez gen_images.py.
 
 LICENCE
-  © Nov. 2026 S.BAILLEUL - Freeware sans garantie - AI Claude Opus 5.5
-  Utilisation et diffusion gratuites. Logiciel fourni « tel quel »,
+  © Nov. 2026 S.BAILLEUL - Distribué sous licence GNU GPL v3 ou ultérieure - AI Claude Opus 5.5
+  Logiciel libre : vous pouvez l'utiliser, l'étudier, le modifier et le
+  redistribuer selon les termes de la GNU General Public License publiée par
+  la Free Software Foundation, version 3 ou (à votre choix) toute version
+  ultérieure. Texte complet : fichier LICENSE. Logiciel fourni « tel quel »,
   sans garantie d'aucune sorte.

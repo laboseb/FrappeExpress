@@ -8,9 +8,9 @@ Outil natif Win32 écrit en Rust, pour Windows 10 et 11.
 
 ## Télécharger
 
-- **Installateur Windows** : page [Releases](../../releases/latest), fichier `FrappeExpress-Setup-2.2.2.exe`
-- **Version actuelle : 2.2.2** (historique dans [HISTORIQUE.md](HISTORIQUE.md))
-- **Mode d'emploi (PDF)** : [livrables/FrappeExpress-Mode-emploi-2.2.2.pdf](livrables/FrappeExpress-Mode-emploi-2.2.2.pdf)
+- **Installateur Windows** : page [Releases](../../releases/latest), fichier `FrappeExpress-Setup-2.2.3.exe`
+- **Version actuelle : 2.2.3** (historique dans [HISTORIQUE.md](HISTORIQUE.md))
+- **Mode d'emploi (PDF)** : [livrables/FrappeExpress-Mode-emploi-2.2.3.pdf](livrables/FrappeExpress-Mode-emploi-2.2.3.pdf)
 - **Sources** : bouton vert **Code**, puis **Download ZIP**.
 
 ## Fonctions principales
@@ -42,9 +42,11 @@ Le numéro de version se change uniquement dans `Cargo.toml`.
 | `outils/documentation/` | Scripts Python qui génèrent les illustrations et le mode d'emploi PDF |
 | `livrables/` | Mode d'emploi PDF |
 | `setup.iss` | Script Inno Setup |
+| `LICENSE` | Texte de la licence GNU GPL v3 |
 | `HISTORIQUE.md` | Historique des versions |
 | `LISEZMOI.txt` | Notice détaillée (compilation, installation) |
 
 ## Licence
 
-© Nov. 2026 S. BAILLEUL — Freeware sans garantie.
+© Nov. 2026 S. BAILLEUL — Distribué sous licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later).
+Texte complet dans [LICENSE](LICENSE). Logiciel fourni sans aucune garantie.

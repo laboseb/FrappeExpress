@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Frappe Express — © Nov. 2026 S.BAILLEUL — distribué sous licence GNU GPL v3 ou ultérieure (voir LICENSE).
 // Génère le fichier de ressources Windows (icône, manifeste, informations de version)
 // à partir de la version déclarée dans Cargo.toml : source unique de versionning.
 use std::env;
@@ -37,7 +39,7 @@ BEGIN
     BLOCK "040C04B0"
     BEGIN
       VALUE "CompanyName", "Frappe Express"
-      VALUE "LegalCopyright", "© Nov. 2026 S.BAILLEUL - Freeware sans garantie"
+      VALUE "LegalCopyright", "© Nov. 2026 S.BAILLEUL - Distribué sous licence GNU GPL v3 ou ultérieure"
       VALUE "FileDescription", "Frappe Express - insertion de textes au curseur"
       VALUE "FileVersion", "{v}"
       VALUE "InternalName", "FrappeExpress"

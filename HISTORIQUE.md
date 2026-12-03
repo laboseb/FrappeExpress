@@ -15,6 +15,10 @@ et dans le sujet « Historique des versions » de l'aide intégrée (`src/help.r
 
 ---
 
+## 2.2.3 — 03/12/2026
+
+- Licence : Frappe Express est désormais distribué sous licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later), à la place de « Freeware sans garantie ». Fichier LICENSE ajouté, mention mise à jour dans « À propos », l'aide, le PDF, le splash screen, l'installateur et les propriétés de l'exécutable.
+
 ## 2.2.2 — 02/12/2026
 
 - Valeurs secrètes : quand UI Automation ne désigne qu'une fenêtre ou un panneau (cas du panneau de l'extension Bitwarden dans Brave), une recherche approfondie est tentée : chaîne du focus MSAA (fenêtre et pages web « Chrome_RenderWidgetHostHWND »), puis, pour les fenêtres surgissantes, recherche UI Automation de l'élément ayant le focus clavier. Un champ n'est reconnu masqué que s'il a lui-même le focus et se déclare protégé / mot de passe. Les essais apparaissent dans les détails techniques, le diagnostic et le journal.
