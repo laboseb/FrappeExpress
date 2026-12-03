@@ -8,16 +8,16 @@ Outil natif Win32 écrit en Rust, pour Windows 10 et 11.
 
 ## Télécharger
 
-- **Installateur Windows** : page [Releases](../../releases/latest), fichier `FrappeExpress-Setup-2.2.3.exe`
-- **Version actuelle : 2.2.3** (historique dans [HISTORIQUE.md](HISTORIQUE.md))
-- **Mode d'emploi (PDF)** : [livrables/FrappeExpress-Mode-emploi-2.2.3.pdf](livrables/FrappeExpress-Mode-emploi-2.2.3.pdf)
+- **Installateur Windows** : page [Releases](../../releases/latest), fichier `FrappeExpress-Setup-2.2.4.exe`
+- **Version actuelle : 2.2.4** (historique dans [HISTORIQUE.md](HISTORIQUE.md))
+- **Mode d'emploi (PDF)** : [livrables/FrappeExpress-Mode-emploi.pdf](livrables/FrappeExpress-Mode-emploi.pdf)
 - **Sources** : bouton vert **Code**, puis **Download ZIP**.
 
 ## Fonctions principales
 
-- Abréviations déclenchées à la frappe (préfixe configurable) ou par la mini-fenêtre de recherche.
+- Abréviations déclenchées à la frappe (préfixe configurable) ou par la mini-fenêtre de recherche ; liste triable A-Z / Z-A par abréviation ou libellé.
 - Textes mis en forme (gras, couleurs, surlignage…), police propre à chaque texte, image avant ou après le texte, variables `{date}`, `{heure}`, `{utilisateur}`, `{presse-papiers}`.
-- **Valeurs secrètes** : insérées uniquement dans un champ « mot de passe » masqué (Win32, UI Automation, MSAA), avec analyse en direct du champ actif.
+- **Valeurs secrètes** : insérées uniquement dans un champ « mot de passe » masqué (Win32, UI Automation, MSAA), avec analyse en direct du champ actif ; abréviation masquée en option (secret parfait).
 - Thème clair ou sombre, fenêtre Paramètres, aide intégrée et mode d'emploi PDF.
 - Installateur Inno Setup (pour l'utilisateur ou pour tous les utilisateurs).
 

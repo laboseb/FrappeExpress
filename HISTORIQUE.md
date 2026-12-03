@@ -15,6 +15,11 @@ et dans le sujet « Historique des versions » de l'aide intégrée (`src/help.r
 
 ---
 
+## 2.2.4 — 03/12/2026
+
+- Tri de la liste : clic sur l'en-tête « Abréviation » (ou « N° ») pour trier de A à Z puis de Z à A, sur « Libellé » de même (majuscules et accents ignorés), « Usages » inchangé. Flèche de tri dans l'en-tête ; tri mémorisé dans la configuration (`tri`).
+- Valeurs secrètes : case « Masquer aussi l'abréviation (secret parfait) » à la création. L'abréviation se saisit en points et n'est plus jamais affichée (liste ●●●●●●, éditeur, mini-fenêtre, messages, journal) ; libellé obligatoire ; ignorée par la recherche ; rangée en fin de liste par libellé pour que sa position ne trahisse rien. Option enregistrée (`abrev_masquee`), réservée aux valeurs secrètes.
+
 ## 2.2.3 — 03/12/2026
 
 - Licence : Frappe Express est désormais distribué sous licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later), à la place de « Freeware sans garantie ». Fichier LICENSE ajouté, mention mise à jour dans « À propos », l'aide, le PDF, le splash screen, l'installateur et les propriétés de l'exécutable.
