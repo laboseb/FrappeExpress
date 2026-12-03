@@ -47,12 +47,53 @@ pub struct Snippet {
     /// Par défaut (false), un mot de passe n'est inséré que dans un champ « mot de passe ». Version 2.0.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub hors_champ_masque: bool,
+    /// Valeur secrète dont l'abréviation n'est jamais réaffichée (« secret parfait ») :
+    /// seul le libellé reste visible, l'utilisateur tape l'abréviation de mémoire. Version 2.2.4.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub abrev_masquee: bool,
+}
+
+/// Affichage d'une abréviation masquée.
+pub const ABBR_MASK: &str = "●●●●●●";
+
+/// Clé de tri alphabétique : minuscules, accents ignorés (é = e, ç = c…).
+pub fn sort_key(s: &str) -> String {
+    s.chars()
+        .flat_map(|c| c.to_lowercase())
+        .map(|c| match c {
+            'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+            'ç' => 'c',
+            'è' | 'é' | 'ê' | 'ë' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ñ' => 'n',
+            'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'ý' | 'ÿ' => 'y',
+            'œ' => 'o',
+            'æ' => 'a',
+            c => c,
+        })
+        .collect()
 }
 
 /// Valeur maximale du compteur d'usage.
 pub const MAX_UTILISATIONS: u32 = 9999;
 
 impl Snippet {
+    /// Abréviation masquée (seulement pour une valeur secrète).
+    pub fn abbr_hidden(&self) -> bool {
+        self.secret && self.abrev_masquee
+    }
+
+    /// Abréviation telle qu'elle peut être affichée (masquée si besoin), préfixe compris.
+    pub fn shown_abbr(&self, prefix: &str) -> String {
+        if self.abbr_hidden() {
+            format!("{}{}", prefix, ABBR_MASK)
+        } else {
+            format!("{}{}", prefix, self.abreviation)
+        }
+    }
+
     pub fn has_image(&self) -> bool {
         self.image.is_some() && !self.secret
     }
@@ -118,6 +159,9 @@ pub struct Config {
     pub theme: u8,
     /// En thème sombre : zone de texte de l'éditeur sombre (sinon « page claire »). Version 2.0.
     pub page_sombre: bool,
+    /// Tri de la liste (2.2.4) : 0 abréviation A-Z, 1 abréviation Z-A, 2 libellé A-Z,
+    /// 3 libellé Z-A, 4 usages décroissants.
+    pub tri: u8,
     /// Position et taille de la fenêtre principale (pixels écran), mémorisées. Version 2.0.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fenetre: Option<Placement>,
@@ -159,6 +203,7 @@ impl Default for Config {
             marques_visibles: false,
             theme: 0,
             page_sombre: false,
+            tri: 0,
             fenetre: None,
             textes: vec![
                 s("bjr", "Formule d'ouverture", "Bonjour,\n\n"),
@@ -182,8 +227,16 @@ impl Config {
         rich::Font { nom: self.police_collage.clone(), taille: self.taille_collage }.sanitized()
     }
 
+    /// Ordre de rangement : par abréviation ; les abréviations masquées en dernier, rangées
+    /// par libellé (leur position ne trahit ainsi rien de l'abréviation).
     pub fn sort(&mut self) {
-        self.textes.sort_by_key(|s| s.abreviation.to_lowercase());
+        self.textes.sort_by_key(|s| {
+            if s.abbr_hidden() {
+                (true, sort_key(&s.libelle), s.abreviation.to_lowercase())
+            } else {
+                (false, s.abreviation.to_lowercase(), String::new())
+            }
+        });
     }
 
     /// Index d'une abréviation (comparaison insensible à la casse).
@@ -286,6 +339,9 @@ fn sanitize(c: &mut Config) {
     if c.theme > 2 {
         c.theme = 0;
     }
+    if c.tri > 4 {
+        c.tri = 0;
+    }
     for s in c.textes.iter_mut() {
         s.abreviation = s.abreviation.chars().filter(|ch| !ch.is_whitespace()).take(MAX_ABBR_LEN).collect();
         if s.secret {
@@ -295,6 +351,7 @@ fn sanitize(c: &mut Config) {
             s.police = None;
         } else {
             s.hors_champ_masque = false;
+            s.abrev_masquee = false;
             s.police = s.police.as_ref().map(|f| f.sanitized());
         }
     }
@@ -475,6 +532,28 @@ mod tests {
         let c: Config = serde_json::from_str(r#"{"prefixe":";","textes":[{"abreviation":"a","libelle":"","texte":"b"}]}"#).unwrap();
         assert!(!c.textes[0].secret);
         assert_eq!(c.raccourci_fenetre_touche, 0x46);
+    }
+
+    #[test]
+    fn abreviation_masquee_et_tri() {
+        let mut c = Config::default();
+        c.textes.clear();
+        c.textes.push(Snippet { abreviation: "zz".into(), texte: "x".into(), ..Default::default() });
+        c.textes.push(Snippet { abreviation: "aa".into(), libelle: "Banque".into(), texte: "s".into(), secret: true, abrev_masquee: true, ..Default::default() });
+        c.textes.push(Snippet { abreviation: "mm".into(), texte: "y".into(), abrev_masquee: true, ..Default::default() });
+        sanitize(&mut c);
+        // Un texte ordinaire ne peut pas avoir d'abréviation masquée
+        assert!(!c.textes[c.find("mm").unwrap()].abrev_masquee);
+        // L'abréviation masquée est rangée en dernier, quelle que soit sa valeur
+        assert_eq!(c.textes.last().unwrap().abreviation, "aa");
+        let t = &c.textes[c.find("aa").unwrap()];
+        assert_eq!(t.shown_abbr(";"), format!(";{}", ABBR_MASK));
+        assert!(!t.shown_abbr(";").contains("aa"));
+        assert_eq!(c.textes[c.find("zz").unwrap()].shown_abbr(";"), ";zz");
+        let json = serde_json::to_string(&c).unwrap();
+        let back: Config = serde_json::from_str(&json).unwrap();
+        assert!(back.textes[back.find("aa").unwrap()].abrev_masquee);
+        assert_eq!(sort_key("Élève Ça"), "eleve ca");
     }
 
     #[test]

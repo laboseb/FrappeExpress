@@ -92,6 +92,7 @@ const IDC_HK_CLEAR: u16 = 153;
 const IDC_THEME: u16 = 154;
 const IDC_SET_OK: u16 = 155;
 const IDC_SET_CANCEL: u16 = 156;
+const IDC_HIDE_ABBR: u16 = 157;
 
 const IDM_IMPORT: u16 = 201;
 const IDM_EXPORT: u16 = 202;
@@ -262,6 +263,7 @@ struct Handles {
     chk_secret: HWND,
     chk_enter: HWND,
     chk_anywhere: HWND,
+    chk_hide_abbr: HWND,
     pw_lbl1: HWND,
     pw_lbl2: HWND,
     pw1: HWND,
@@ -320,7 +322,7 @@ impl Handles {
             main: n, search: n, list: n, mode_lbl: n, abbr_lbl: n, abbr: n, label_lbl: n, label: n, font_lbl: n,
             txt_font: n, txt_font_reset: n, text_lbl: n, text: n, fmt_bold: n, fmt_italic: n, fmt_under: n,
             fmt_strike: n, fmt_size: n, fmt_color: n, fmt_high: n, fmt_clear: n, fmt_marks: n, fmt_page: n,
-            chk_secret: n, chk_enter: n, chk_anywhere: n, pw_lbl1: n, pw_lbl2: n, pw1: n, pw2: n,
+            chk_secret: n, chk_enter: n, chk_anywhere: n, chk_hide_abbr: n, pw_lbl1: n, pw_lbl2: n, pw1: n, pw2: n,
             secret_dots: n, secret_info: n, trig_lbl: n, hint_lbl: n, img_lbl: n, thumb: n, b_img_file: n,
             b_img_paste: n, b_img_del: n, img_pos_lbl: n, img_pos: n, img_w_lbl: n, img_w: n, img_px_lbl: n,
             b_new: n, b_new_secret: n, b_save: n, b_dup: n, b_delete: n, b_settings: n, settings: n, prefix: n, hotkey: n,
@@ -364,8 +366,6 @@ struct State {
     picker_ok: bool,
     /// Compteurs d'usage modifiés, à enregistrer
     stats_dirty: bool,
-    /// Liste triée par usage décroissant (sinon par abréviation)
-    sort_by_usage: bool,
     window_ok: bool,
     /// Abréviations transmises au crochet, par génération (les deux dernières)
     trig_snap: Vec<(u16, Vec<String>)>,
@@ -794,7 +794,6 @@ pub fn run(start_hidden: bool, open_help_at_start: bool) -> i32 {
             balloon_done: false,
             picker_ok: false,
             stats_dirty: false,
-            sort_by_usage: false,
             window_ok: false,
             trig_snap: Vec::new(),
             shown_once: false,
@@ -971,6 +970,7 @@ pub fn run(start_hidden: bool, open_help_at_start: bool) -> i32 {
 
     load_settings_into_ui();
     refresh_list(None);
+    update_sort_header();
     load_editor(None);
     tray_add();
     update_status("Prêt.");
@@ -1326,6 +1326,19 @@ fn build_main_controls(p: HWND) {
         IDC_ANYWHERE,
         f,
     );
+    hs.chk_hide_abbr = ctl(
+        p,
+        "BUTTON",
+        "Masquer aussi l'abréviation (secret parfait : seul le libellé restera affiché)",
+        WS_TABSTOP | BS_AUTOCHECKBOX as u32,
+        0,
+        0,
+        0,
+        470,
+        22,
+        IDC_HIDE_ABBR,
+        f,
+    );
     hs.secret_info = ctl(p, "STATIC", "", st_ | 0x0080, 0, 0, 0, 455, 100, 0, f);
     // Zone « Image »
     hs.img_lbl = ctl(p, "STATIC", "Image (facultative) :", st_ | 0x0080, 0, 0, 0, 300, 18, 0, f);
@@ -1367,6 +1380,7 @@ fn build_main_controls(p: HWND) {
         (hs.txt_font, "Police et taille de base de ce texte"),
         (hs.txt_font_reset, "Revenir à la police du collage enrichi (réglage général)"),
         (hs.chk_enter, "Appuyer sur Entrée juste après l'insertion (valider un formulaire, une connexion…)"),
+        (hs.chk_hide_abbr, "L'abréviation ne sera plus jamais affichée, ni dans la liste, ni dans les messages : vous devrez la retenir. Donnez un libellé pour retrouver la valeur."),
         (hs.chk_anywhere, "Par défaut, une valeur secrète n'est insérée que dans un champ « mot de passe » (masqué) : elle ne peut pas apparaître en clair à l'écran"),
         (hs.b_dup, "Créer un nouveau texte à partir de celui-ci (Ctrl+D)"),
         (hs.b_new, "Créer un nouveau texte (Ctrl+N)"),
@@ -1465,8 +1479,9 @@ fn layout_main() {
     place(hs.pw_lbl2, x + 12, y0 + 222, 100, 20);
     place(hs.pw2, x + 115, y0 + 219, 260, 24);
     place(hs.secret_dots, x + 12, y0 + 182, 300, 34);
-    place(hs.chk_anywhere, x + 12, y0 + 254, right - (x + 12), 22);
-    place(hs.secret_info, x + 12, y0 + 286, right - (x + 12), 100 + extra);
+    place(hs.chk_hide_abbr, x + 12, y0 + 254, right - (x + 12), 22);
+    place(hs.chk_anywhere, x + 12, y0 + 280, right - (x + 12), 22);
+    place(hs.secret_info, x + 12, y0 + 312, right - (x + 12), 74 + extra);
     let yb = y0 + extra; // zone sous l'éditeur, décalée de l'agrandissement
     place(hs.img_lbl, x + 12, yb + 327, 300, 18);
     place(hs.thumb, x + 12, yb + 346, 150, 52);
@@ -2057,6 +2072,10 @@ fn on_command(id: u16, code: u16) {
         IDC_AUTOSTART if code == 0 => toggle_autostart(Some(is_checked(hs.chk_auto))),
         IDC_SECRET if code == 0 => on_secret_toggled(),
         IDC_ENTER | IDC_ANYWHERE if code == 0 => mark_dirty(),
+        IDC_HIDE_ABBR if code == 0 => {
+            apply_abbr_masking();
+            mark_dirty();
+        }
         IDC_IMG_FILE if code == 0 => image_from_file(),
         IDC_IMG_PASTE if code == 0 => image_from_clipboard(),
         IDC_IMG_DEL if code == 0 => {
@@ -2163,11 +2182,17 @@ fn on_notify(lp: LPARAM) -> LRESULT {
             }
             LVN_COLUMNCLICK => {
                 let nm = &*(lp as *const NMLISTVIEW);
-                let by_usage = nm.iSubItem == 3 && !st(|s| s.sort_by_usage);
-                st(|s| s.sort_by_usage = by_usage);
-                update_usage_header();
+                let r = st(|s| {
+                    s.cfg.tri = next_sort(s.cfg.tri, nm.iSubItem);
+                    config::save(&s.cfg)
+                });
+                if let Err(e) = r {
+                    util::log_line(&format!("Enregistrement du tri impossible : {}", e));
+                }
+                update_sort_header();
                 let cur = st(|s| s.current);
                 refresh_list(cur);
+                update_status(sort_label(st(|s| s.cfg.tri)));
                 0
             }
             NM_DBLCLK => {
@@ -3423,7 +3448,7 @@ fn display_label(t: &Snippet, max: usize) -> String {
 /// Recherche : le contenu des mots de passe n'est jamais examiné.
 fn matches_filter(t: &Snippet, filter: &str) -> bool {
     filter.is_empty()
-        || t.abreviation.to_lowercase().contains(filter)
+        || (!t.abbr_hidden() && t.abreviation.to_lowercase().contains(filter))
         || t.libelle.to_lowercase().contains(filter)
         || (!t.secret && t.texte.to_lowercase().contains(filter))
 }
@@ -3439,11 +3464,28 @@ fn refresh_list(select: Option<usize>) {
             .enumerate()
             .filter(|(_, t)| matches_filter(t, &filter))
             .map(|(i, t)| {
-                (i, format!("{}{}", s.cfg.prefixe, t.abreviation), display_label(t, 60), t.utilisations.to_string(), t.utilisations)
+                (i, t.shown_abbr(&s.cfg.prefixe), display_label(t, 60), t.utilisations.to_string(), t.utilisations)
             })
             .collect();
-        if s.sort_by_usage {
-            rows.sort_by(|a, b| b.4.cmp(&a.4).then(a.0.cmp(&b.0)));
+        let textes = &s.cfg.textes;
+        match s.cfg.tri {
+            // Z-A ; les abréviations masquées restent en dernier
+            1 => rows.sort_by(|a, b| {
+                let (ta, tb) = (&textes[a.0], &textes[b.0]);
+                ta.abbr_hidden().cmp(&tb.abbr_hidden()).then_with(|| {
+                    if ta.abbr_hidden() { a.0.cmp(&b.0) } else { b.0.cmp(&a.0) }
+                })
+            }),
+            2 | 3 => {
+                let desc = s.cfg.tri == 3;
+                rows.sort_by(|a, b| {
+                    let (ka, kb) = (config::sort_key(&a.2), config::sort_key(&b.2));
+                    // Libellés vides toujours en dernier
+                    (ka.is_empty()).cmp(&kb.is_empty()).then_with(|| if desc { kb.cmp(&ka) } else { ka.cmp(&kb) }).then(a.0.cmp(&b.0))
+                })
+            }
+            4 => rows.sort_by(|a, b| b.4.cmp(&a.4).then(a.0.cmp(&b.0))),
+            _ => {} // 0 : ordre de rangement (abréviation A-Z)
         }
         let rows: Vec<(usize, String, String, String)> = rows.into_iter().map(|r| (r.0, r.1, r.2, r.3)).collect();
         s.visible = rows.iter().map(|r| r.0).collect();
@@ -3542,7 +3584,7 @@ fn focus_list_first() {
 /// Propose d'enregistrer les modifications en cours. Renvoie false si l'utilisateur annule.
 fn confirm_discard() -> bool {
     let (dirty, name) = st(|s| {
-        (s.dirty, s.current.and_then(|i| s.cfg.textes.get(i)).map(|t| t.abreviation.clone()))
+        (s.dirty, s.current.and_then(|i| s.cfg.textes.get(i)).map(|t| t.shown_abbr(&s.cfg.prefixe)))
     });
     if !dirty {
         return true;
@@ -3593,6 +3635,11 @@ fn set_text_mode(mode: TextMode) {
     }
     show(hs.chk_anywhere, !normal);
     enable(hs.chk_anywhere, new_secret);
+    show(hs.chk_hide_abbr, !normal);
+    enable(hs.chk_hide_abbr, new_secret);
+    if normal {
+        set_checked(hs.chk_hide_abbr, false);
+    }
     for c in [hs.img_lbl, hs.thumb, hs.b_img_file, hs.b_img_paste, hs.b_img_del, hs.img_pos_lbl, hs.img_pos, hs.img_w_lbl, hs.img_w, hs.img_px_lbl] {
         show(c, normal);
     }
@@ -3631,6 +3678,7 @@ fn set_text_mode(mode: TextMode) {
     }
     update_buttons();
     update_editor_image();
+    apply_abbr_masking();
 }
 
 fn load_editor(idx: Option<usize>) {
@@ -3642,8 +3690,10 @@ fn load_editor(idx: Option<usize>) {
         s.cur_font = if t.secret { None } else { t.police.clone() };
         t
     });
-    set_text(hs.abbr, &snip.abreviation);
+    // Abréviation masquée : jamais chargée dans un contrôle
+    set_text(hs.abbr, if snip.abbr_hidden() { config::ABBR_MASK } else { &snip.abreviation });
     set_text(hs.label, &snip.libelle);
+    set_checked(hs.chk_hide_abbr, snip.abbr_hidden());
     set_text(hs.pw1, "");
     set_text(hs.pw2, "");
     if snip.secret {
@@ -3655,6 +3705,7 @@ fn load_editor(idx: Option<usize>) {
     }
     set_checked(hs.chk_enter, snip.entree_finale);
     set_checked(hs.chk_anywhere, snip.hors_champ_masque);
+    apply_abbr_masking();
     update_text_font_ui();
     send(hs.img_pos, CB_SETCURSEL, if snip.image_avant { 1 } else { 0 }, 0);
     set_text(hs.img_w, &snip.image.as_ref().map(|i| i.largeur).unwrap_or(picture::DEFAULT_MAX_WIDTH).to_string());
@@ -3804,6 +3855,7 @@ fn on_secret_toggled() {
         st(|s| s.cur_font = None);
         update_text_font_ui();
         set_checked(hs.chk_anywhere, false);
+        set_checked(hs.chk_hide_abbr, false);
         let t = editor_plain_text().replace('\n', " ");
         set_text(hs.pw1, &t);
         set_text(hs.pw2, &t);
@@ -3824,7 +3876,7 @@ fn on_secret_toggled() {
 
 fn update_mode_label() {
     let (cur, dirty, prefix, mode) = st(|s| {
-        (s.current.and_then(|i| s.cfg.textes.get(i)).map(|t| t.abreviation.clone()), s.dirty, s.cfg.prefixe.clone(), s.mode)
+        (s.current.and_then(|i| s.cfg.textes.get(i)).map(|t| t.shown_abbr("")), s.dirty, s.cfg.prefixe.clone(), s.mode)
     });
     let mut t = match (cur, mode) {
         (Some(a), TextMode::SavedSecret) => format!("Valeur secrète « {}{} » — non consultable", prefix, a),
@@ -3839,11 +3891,31 @@ fn update_mode_label() {
     update_buttons();
 }
 
+/// Saisie de l'abréviation en points (case « Masquer aussi l'abréviation » d'une nouvelle
+/// valeur secrète). Une abréviation masquée enregistrée n'est jamais chargée : le champ montre
+/// seulement des points, en clair.
+fn apply_abbr_masking() {
+    let hs = h();
+    let typing_hidden = is_checked(hs.chk_hide_abbr) && st(|s| s.mode == TextMode::NewSecret);
+    send(hs.abbr, 0x00CC /* EM_SETPASSWORDCHAR */, if typing_hidden { 0x25CF } else { 0 }, 0);
+    unsafe {
+        InvalidateRect(hs.abbr, std::ptr::null(), 1);
+    }
+    update_trigger_label();
+}
+
 fn update_trigger_label() {
     let hs = h();
     let a = get_text(hs.abbr).trim().to_string();
     let prefix = st(|s| s.cfg.prefixe.clone());
-    let t = if a.is_empty() { String::new() } else { format!("→ se déclenche en tapant  {}{}", prefix, a) };
+    let hidden = is_checked(hs.chk_hide_abbr) && st(|s| s.mode != TextMode::Normal);
+    let t = if hidden {
+        "→ abréviation masquée : tapez-la de mémoire".to_string()
+    } else if a.is_empty() {
+        String::new()
+    } else {
+        format!("→ se déclenche en tapant  {}{}", prefix, a)
+    };
     set_text(hs.trig_lbl, &t);
 }
 
@@ -3928,7 +4000,7 @@ fn save_snippet() -> bool {
         return false;
     }
     let conflict = st(|s| match s.cfg.find(&abbr) {
-        Some(i) if Some(i) != s.current => Some(format!("{}{}", s.cfg.prefixe, s.cfg.textes[i].abreviation)),
+        Some(i) if Some(i) != s.current => Some(s.cfg.textes[i].shown_abbr(&s.cfg.prefixe)),
         _ => None,
     });
     if let Some(c) = conflict {
@@ -3944,10 +4016,11 @@ fn save_snippet() -> bool {
                 return None;
             }
             let o = t.abreviation.to_lowercase();
+            let shown = t.shown_abbr(&s.cfg.prefixe);
             if a.starts_with(&o) {
-                Some(format!("« {p}{n} » ne pourra jamais se déclencher : « {p}{o} » se déclenche avant, dès sa dernière lettre.", p = s.cfg.prefixe, n = abbr, o = t.abreviation))
+                Some(format!("« {p}{n} » ne pourra jamais se déclencher : « {o} » se déclenche avant, dès sa dernière lettre.", p = s.cfg.prefixe, n = abbr, o = shown))
             } else if o.starts_with(&a) {
-                Some(format!("« {p}{o} » ne pourra plus se déclencher : « {p}{n} » se déclenchera avant, dès sa dernière lettre.", p = s.cfg.prefixe, n = abbr, o = t.abreviation))
+                Some(format!("« {o} » ne pourra plus se déclencher : « {p}{n} » se déclenchera avant, dès sa dernière lettre.", p = s.cfg.prefixe, n = abbr, o = shown))
             } else {
                 None
             }
@@ -3961,15 +4034,29 @@ fn save_snippet() -> bool {
     }
     if secret {
         let p = st(|s| s.cfg.prefixe.clone());
-        if !util::ask_yes_no(
-            hs.main,
-            &format!(
+        let hide = is_checked(hs.chk_hide_abbr);
+        let q = if hide {
+            if label.is_empty() {
+                util::warn(hs.main, "Abréviation masquée : indiquez un libellé, c'est le seul repère qui restera affiché.");
+                unsafe { SetFocus(hs.label); }
+                return false;
+            }
+            format!(
+                "Enregistrer la valeur secrète « {} » avec une abréviation masquée ?\n\n\
+                 Ni la valeur ni l'abréviation ne pourront plus être affichées : retenez bien \
+                 l'abréviation que vous venez de saisir, elle ne sera plus jamais montrée.\n\
+                 Seule la suppression sera possible.",
+                label
+            )
+        } else {
+            format!(
                 "Enregistrer la valeur secrète « {}{} » ?\n\n\
                  Après enregistrement, elle ne pourra plus être affichée ni modifiée : \
                  seule sa suppression sera possible.",
                 p, abbr
-            ),
-        ) {
+            )
+        };
+        if !util::ask_yes_no(hs.main, &q) {
             return false;
         }
     }
@@ -3989,7 +4076,9 @@ fn save_snippet() -> bool {
         entree_finale: is_checked(hs.chk_enter),
         police,
         hors_champ_masque: secret && is_checked(hs.chk_anywhere),
+        abrev_masquee: secret && is_checked(hs.chk_hide_abbr),
     };
+    let shown = snip.shown_abbr(&st(|s| s.cfg.prefixe.clone()));
     let (result, idx) = st(|s| {
         match s.current {
             Some(i) if i < s.cfg.textes.len() => s.cfg.textes[i] = snip,
@@ -4006,8 +4095,7 @@ fn save_snippet() -> bool {
     load_editor(idx);
     match result {
         Ok(()) => {
-            let p = st(|s| s.cfg.prefixe.clone());
-            update_status(&if secret { format!("Valeur secrète « {}{} » enregistrée.", p, abbr) } else { format!("Texte « {}{} » enregistré.", p, abbr) });
+            update_status(&if secret { format!("Valeur secrète « {} » enregistrée.", shown) } else { format!("Texte « {} » enregistré.", shown) });
             true
         }
         Err(e) => {
@@ -4020,7 +4108,7 @@ fn save_snippet() -> bool {
 fn delete_snippet() {
     let hs = h();
     let Some((idx, name, secret)) = st(|s| {
-        s.current.and_then(|i| s.cfg.textes.get(i).map(|t| (i, format!("{}{}", s.cfg.prefixe, t.abreviation), t.secret)))
+        s.current.and_then(|i| s.cfg.textes.get(i).map(|t| (i, if t.abbr_hidden() { format!("{} ({})", t.shown_abbr(&s.cfg.prefixe), t.libelle) } else { t.shown_abbr(&s.cfg.prefixe) }, t.secret)))
     }) else {
         return;
     };
@@ -4372,7 +4460,7 @@ fn count_use(idx: usize) {
             s.stats_dirty = true;
         }
     });
-    if st(|s| s.sort_by_usage) {
+    if st(|s| s.cfg.tri == 4) {
         let cur = st(|s| s.current);
         refresh_list(cur); // l'ordre peut changer
     } else {
@@ -4397,27 +4485,57 @@ fn save_stats() {
     }
 }
 
-fn update_usage_header() {
-    // Flèche de tri native de l'en-tête (comme dans l'Explorateur Windows)
-    let by_usage = st(|s| s.sort_by_usage);
+/// Tri suivant après un clic sur l'en-tête de la colonne `col` :
+/// N° et Abréviation alternent A-Z / Z-A, Libellé de même, Usages bascule tri par usage / A-Z.
+fn next_sort(cur: u8, col: i32) -> u8 {
+    match col {
+        0 | 1 => if cur == 0 { 1 } else { 0 },
+        2 => if cur == 2 { 3 } else { 2 },
+        3 => if cur == 4 { 0 } else { 4 },
+        _ => cur,
+    }
+}
+
+fn sort_label(tri: u8) -> &'static str {
+    match tri {
+        1 => "Liste triée par abréviation, de Z à A.",
+        2 => "Liste triée par libellé, de A à Z.",
+        3 => "Liste triée par libellé, de Z à A.",
+        4 => "Liste triée par nombre d'usages (les plus utilisés d'abord).",
+        _ => "Liste triée par abréviation, de A à Z.",
+    }
+}
+
+fn update_sort_header() {
+    // Flèches de tri natives de l'en-tête (comme dans l'Explorateur Windows)
+    let tri = st(|s| s.cfg.tri);
     let header = send(h().list, LVM_FIRST + 31 /* LVM_GETHEADER */, 0, 0) as HWND;
     if header.is_null() {
         return;
     }
-    let mut item: windows_sys::Win32::UI::Controls::HDITEMW = unsafe { std::mem::zeroed() };
-    item.mask = 0x0004; // HDI_FORMAT
-    send(header, 0x1200 + 11 /* HDM_GETITEMW */, 3, &mut item as *mut _ as isize);
-    item.fmt &= !(0x0200 | 0x0400); // HDF_SORTDOWN | HDF_SORTUP
-    if by_usage {
-        item.fmt |= 0x0200;
+    let (col, flag) = match tri {
+        1 => (1, 0x0200),     // HDF_SORTDOWN
+        2 => (2, 0x0400),     // HDF_SORTUP
+        3 => (2, 0x0200),
+        4 => (3, 0x0200),
+        _ => (1, 0x0400),
+    };
+    for c in 0..4usize {
+        let mut item: windows_sys::Win32::UI::Controls::HDITEMW = unsafe { std::mem::zeroed() };
+        item.mask = 0x0004; // HDI_FORMAT
+        send(header, 0x1200 + 11 /* HDM_GETITEMW */, c, &mut item as *mut _ as isize);
+        item.fmt &= !(0x0200 | 0x0400);
+        if c == col {
+            item.fmt |= flag;
+        }
+        send(header, 0x1200 + 12 /* HDM_SETITEMW */, c, &item as *const _ as isize);
     }
-    send(header, 0x1200 + 12 /* HDM_SETITEMW */, 3, &item as *const _ as isize);
 }
 
 /// Menu contextuel de la liste (clic droit sur une ligne).
 fn list_context_menu() {
     let hs = h();
-    let cur = st(|s| s.current.and_then(|i| s.cfg.textes.get(i).map(|t| (format!("{}{}", s.cfg.prefixe, t.abreviation), t.utilisations))));
+    let cur = st(|s| s.current.and_then(|i| s.cfg.textes.get(i).map(|t| (t.shown_abbr(&s.cfg.prefixe), t.utilisations))));
     unsafe {
         let m = CreatePopupMenu();
         match &cur {
@@ -4461,7 +4579,7 @@ fn reset_counter(all: bool) {
             match s.current.and_then(|i| s.cfg.textes.get_mut(i)) {
                 Some(t) => {
                     t.utilisations = 0;
-                    format!("Compteur de « {}{} » remis à zéro.", s.cfg.prefixe, t.abreviation)
+                    format!("Compteur de « {} » remis à zéro.", t.shown_abbr(&s.cfg.prefixe))
                 }
                 None => return (None, String::new()),
             }
@@ -4680,7 +4798,7 @@ fn tray_menu() {
 fn insert_snippet(t: Snippet, backspaces: usize, seuil: usize, delay: u32) -> bool {
     if t.secret && !t.hors_champ_masque {
         let (field, report) = fieldcheck::focused_field();
-        let name = st(|s| format!("{}{}", s.cfg.prefixe, t.abreviation));
+        let name = st(|s| t.shown_abbr(&s.cfg.prefixe));
         util::log_line(&format!("Contrôle du champ pour « {} » : {}", name, report.summary()));
         if field != fieldcheck::Field::Masked {
             insert::erase_only(backspaces);
@@ -5055,7 +5173,7 @@ fn finish_field_diagnostic() {
 
 /// Mot de passe refusé : l'abréviation tapée est effacée et l'utilisateur est prévenu.
 fn password_refused(t: &Snippet, field: fieldcheck::Field) {
-    let name = st(|s| format!("{}{}", s.cfg.prefixe, t.abreviation));
+    let name = st(|s| t.shown_abbr(&s.cfg.prefixe));
     let why = match field {
         fieldcheck::Field::Unknown => "la nature du champ actif n'a pas pu être vérifiée",
         _ => "le champ actif l'afficherait en clair",
@@ -5164,17 +5282,18 @@ fn popup_filter() {
             .iter()
             .enumerate()
             .filter_map(|(i, t)| {
-                let a = t.abreviation.to_lowercase();
-                let rank = if q.is_empty() || a.starts_with(&q) {
+                // Abréviation masquée : jamais utilisée pour la recherche (elle ne doit rien révéler)
+                let a = if t.abbr_hidden() { String::new() } else { t.abreviation.to_lowercase() };
+                let rank = if q.is_empty() || (!a.is_empty() && a.starts_with(&q)) {
                     0
-                } else if a.contains(&q) || t.libelle.to_lowercase().contains(&q) {
+                } else if (!a.is_empty() && a.contains(&q)) || t.libelle.to_lowercase().contains(&q) {
                     1
                 } else if !t.secret && t.texte.to_lowercase().contains(&q) {
                     2
                 } else {
                     return None;
                 };
-                Some((rank, std::cmp::Reverse(t.utilisations), i, format!("{}{}\t{}", s.cfg.prefixe, t.abreviation, display_label(t, 50))))
+                Some((rank, std::cmp::Reverse(t.utilisations), i, format!("{}\t{}", t.shown_abbr(&s.cfg.prefixe), display_label(t, 50))))
             })
             .collect();
         // Les plus utilisés d'abord (à pertinence égale), puis ordre alphabétique
@@ -5507,6 +5626,25 @@ mod tests {
 #[cfg(test)]
 mod ui_layout_tests {
     use super::*;
+
+    #[test]
+    fn cycle_des_tris() {
+        // Abréviation (ou N°) : A-Z <-> Z-A
+        assert_eq!(next_sort(0, 1), 1);
+        assert_eq!(next_sort(1, 1), 0);
+        assert_eq!(next_sort(1, 0), 0);
+        // Libellé : A-Z puis Z-A, depuis n'importe quel autre tri
+        assert_eq!(next_sort(0, 2), 2);
+        assert_eq!(next_sort(2, 2), 3);
+        assert_eq!(next_sort(3, 2), 2);
+        assert_eq!(next_sort(4, 2), 2);
+        // Usages : bascule
+        assert_eq!(next_sort(2, 3), 4);
+        assert_eq!(next_sort(4, 3), 0);
+        for t in 0..=4 {
+            assert!(!sort_label(t).is_empty());
+        }
+    }
 
     #[test]
     fn zone_de_saisie_sans_cumul() {
