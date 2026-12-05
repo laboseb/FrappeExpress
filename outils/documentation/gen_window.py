@@ -161,6 +161,16 @@ def split(cw):
     return lw, rw
 
 
+MONOB = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+
+
+def tile(c, x, y, w, h, s, P):
+    """Pastille du préfixe (2.2.5) : cadre arrondi couleur d'accent, préfixe en grand."""
+    fill = (232, 241, 251) if not P["dark"] else (30, 48, 66)
+    c.d.rounded_rectangle(c.R(x, y, x + w, y + h), radius=5 * S, fill=fill, outline=P["accent"], width=S)
+    c.d.text(((c.OX + x + w / 2) * S, (c.OY + y + h / 2 + 1) * S), s, font=fnt(MONOB, 24), fill=P["accent"], anchor="mm")
+
+
 def main_window(P):
     c = Canvas(CW, CH, f"Frappe Express — version {VERSION}", P, ["Fichier", "Affichage", "Outils", "Aide"])
     lw, rw = split(CW)
@@ -218,8 +228,9 @@ def main_window(P):
     c.card(gx, y0, gx + rw, y0 + card_h, "Détail du texte")
     c.text(x + 12, y0 + 34, "Modification de « ;rdv »", 11.5, P["accent"], UIB, "lm")
     c.text(x + 12, y0 + 65, "Abréviation :", 11.5, anchor="lm")
-    c.edit(x + 105, y0 + 53, 130, 24, "rdv")
-    c.text(x + 245, y0 + 65, "→ se déclenche en tapant  ;rdv", 11.5, P["muted"], UI, "lm")
+    tile(c, x + 105, y0 + 49, 32, 32, ";", P)
+    c.edit(x + 141, y0 + 53, 130, 24, "rdv")
+    c.text(x + 281, y0 + 65, "→ se déclenche en tapant  ;rdv", 11.5, P["muted"], UI, "lm")
     c.text(x + 12, y0 + 97, "Libellé :", 11.5, anchor="lm")
     c.edit(x + 105, y0 + 85, right - (x + 105), 24, "Confirmation de rendez-vous")
     c.text(x + 12, y0 + 129, "Police :", 11.5, anchor="lm")
@@ -338,6 +349,9 @@ def settings_window(P):
         c.card(10, y + y_a, SET_CW - 10, y + y_b, t)
     c.text(24, y + 38, "Préfixe des abréviations :", 11.5, anchor="lm")
     c.edit(230, y + 25, 60, 24, ";")
+    tile(c, 300, y + 19, 38, 36, ";", P)
+    c.text(348, y + 30, "point-virgule", 11.5, P["text"], UIB, "lm")
+    c.text(348, y + 46, "Exemple : vous tapez  ;bjr", 11.5, P["muted"], UI, "lm")
     c.text(24, y + 72, "Coller au-delà de", 11.5, anchor="lm")
     c.edit(230, y + 59, 60, 24, "300")
     c.text(298, y + 72, "caractères (0 = toujours frapper le texte)", 11.5, P["muted"], UI, "lm")

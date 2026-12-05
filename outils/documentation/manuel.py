@@ -490,7 +490,7 @@ story += chapter(9, "Les paramètres",
     "ou menu de l'icône près de l'horloge.")
 story.append(img(os.path.join(HERE, "parametres_hd.png"), 120, "La fenêtre Paramètres."))
 story += table(["Paramètre", "Description", "Défaut"], [
-    ["Préfixe des abréviations", "1 à 5 caractères sans espace, tapés avant chaque abréviation.", code(";")],
+    ["Préfixe des abréviations", "1 à 5 caractères sans espace, tapés avant chaque abréviation. Affiché en grand, avec son nom en toutes lettres et un exemple.", code(";")],
     ["Coller au-delà de N caractères", "Les textes courts sont frappés (fonctionne partout) ; les longs sont collés, plus rapidement, puis votre presse-papiers est restauré. 0 = toujours frapper.", "300"],
     ["Afficher Frappe Express", "Raccourci global qui met la fenêtre au premier plan (ou la masque).", "Ctrl+Alt+F"],
     ["Choisir un texte", "Raccourci global de la mini-fenêtre.", "Ctrl+Alt+Espace"],
@@ -641,6 +641,7 @@ story += bullets([
     "Aucune donnée n'est collectée ni transmise : Frappe Express fonctionne entièrement hors ligne.",
 ])
 story.append(KeepTogether([P("Historique des versions", "h2")] + table(["Version", "Principales évolutions"], [
+    ["2.2.5", "Préfixe affiché en grand (Paramètres, avec son nom et un exemple ; détail d'un texte) ; en-têtes de colonnes lisibles en thème sombre."],
     ["2.2.4", "Tri de la liste A-Z / Z-A par abréviation ou libellé (clic sur l'en-tête, mémorisé) ; valeurs secrètes à abréviation masquée (secret parfait)."],
     ["2.2.3", "Frappe Express devient un logiciel libre, distribué sous licence GNU GPL v3 ou ultérieure."],
     ["2.2.2", "Valeurs secrètes : recherche approfondie du champ dans les panneaux d'extension de navigateur ; fenêtre au contenu non décrit signalée « impossible de vérifier ». Rafraîchissement du cache d'icônes à l'installation."],
