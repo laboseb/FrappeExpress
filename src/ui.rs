@@ -149,6 +149,7 @@ pub const MAIN_CLASS: &str = "FrappeExpressMain";
 const POPUP_CLASS: &str = "FrappeExpressPopup";
 const SETTINGS_CLASS: &str = "FrappeExpressSettings";
 const LIVE_CLASS: &str = "FrappeExpressLive";
+const TILE_CLASS: &str = "FrappeExpressPrefixTile";
 /// Nouveau résultat d'analyse en direct disponible.
 const WM_APP_LIVE: u32 = 0x8000 + 5;
 static LIVE_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -311,6 +312,12 @@ struct Handles {
     font: HFONT,
     font_bold: HFONT,
     font_title: HFONT,
+    /// Police des pastilles du préfixe (2.2.5)
+    font_tile: HFONT,
+    tile_abbr: HWND,
+    tile_set: HWND,
+    p_name: HWND,
+    p_example: HWND,
     font_text: HFONT,
     taskbar_msg: u32,
 }
@@ -328,7 +335,7 @@ impl Handles {
             b_new: n, b_new_secret: n, b_save: n, b_dup: n, b_delete: n, b_settings: n, settings: n, prefix: n, hotkey: n,
             hotkey_win: n, seuil: n, theme: n, font_btn: n, chk_active: n, chk_auto: n, note_lbl: n,
             font_note: n, popup: n, p_edit: n, p_list: n, p_preview: n, p_hint: n, menu_view: n, menu_tools: n, font: n,
-            font_bold: n, font_title: n, font_text: n, taskbar_msg: 0,
+            font_bold: n, font_title: n, font_tile: n, tile_abbr: n, tile_set: n, p_name: n, p_example: n, font_text: n, taskbar_msg: 0,
         }
     }
 }
@@ -773,6 +780,7 @@ pub fn run(start_hidden: bool, open_help_at_start: bool) -> i32 {
     hs.font = make_font(9, 400, "Segoe UI");
     hs.font_bold = make_font(9, 700, "Segoe UI");
     hs.font_title = make_font(15, 600, "Segoe UI Semibold");
+    hs.font_tile = make_font(16, 700, "Consolas");
     hs.font_text = make_font(10, 400, "Segoe UI");
     hs.taskbar_msg = unsafe { RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()) };
     let placement = cfg.fenetre;
@@ -828,6 +836,9 @@ pub fn run(start_hidden: bool, open_help_at_start: bool) -> i32 {
         let lcls = wide(LIVE_CLASS);
         let wc4 = WNDCLASSEXW { lpfnWndProc: Some(live_proc), lpszClassName: lcls.as_ptr(), ..wc };
         RegisterClassExW(&wc4);
+        let tcls = wide(TILE_CLASS);
+        let wc5 = WNDCLASSEXW { lpfnWndProc: Some(tile_proc), lpszClassName: tcls.as_ptr(), hIcon: null_mut(), hIconSm: null_mut(), ..wc };
+        RegisterClassExW(&wc5);
         help::register_classes(hinst, icon);
 
         // Menu principal
@@ -971,6 +982,7 @@ pub fn run(start_hidden: bool, open_help_at_start: bool) -> i32 {
     load_settings_into_ui();
     refresh_list(None);
     update_sort_header();
+    update_editor_tile();
     load_editor(None);
     tray_add();
     update_status("Prêt.");
@@ -1252,6 +1264,7 @@ fn build_main_controls(p: HWND) {
     // --- Détail
     hs.mode_lbl = ctl(p, "STATIC", "Nouveau texte", st_ | 0x0080, 0, 0, 0, 10, 20, 0, fb);
     hs.abbr_lbl = ctl(p, "STATIC", "Abréviation :", st_, 0, 0, 0, 90, 20, 0, f);
+    hs.tile_abbr = ctl(p, TILE_CLASS, "", 0, 0, 0, 0, 32, 32, 0, f);
     hs.abbr = ctl(p, "EDIT", "", es | WS_GROUP, 0, 0, 0, 130, 24, IDC_ABBR, f);
     send(hs.abbr, EM_SETLIMITTEXT_, MAX_ABBR_LEN, 0);
     send(hs.abbr, EM_SETCUEBANNER, 1, wide("ex. bjr").as_ptr() as isize);
@@ -1417,6 +1430,150 @@ fn split_widths(cw: i32) -> (i32, i32) {
 }
 
 /// Place tous les contrôles de la fenêtre principale selon sa taille.
+// ---------------------------------------------------------------- pastille du préfixe (2.2.5)
+/// Largeur (pixels logiques, espacement compris) de la pastille pour un préfixe de n caractères.
+fn tile_width(n: usize) -> i32 {
+    36 + 13 * (n.clamp(1, config::MAX_PREFIX_LEN) as i32 - 1)
+}
+
+/// Nom en toutes lettres d'un préfixe (« point-virgule », « 2 × barre oblique »…), pour lever
+/// toute confusion entre caractères voisins à l'écran.
+pub fn prefix_name(p: &str) -> String {
+    fn one(c: char) -> String {
+        match c {
+            ';' => "point-virgule".into(),
+            ',' => "virgule".into(),
+            ':' => "deux-points".into(),
+            '.' => "point".into(),
+            '!' => "point d'exclamation".into(),
+            '?' => "point d'interrogation".into(),
+            '/' => "barre oblique".into(),
+            '\\' => "barre oblique inverse".into(),
+            '|' => "barre verticale".into(),
+            '#' => "dièse".into(),
+            '§' => "paragraphe".into(),
+            '*' => "astérisque".into(),
+            '+' => "plus".into(),
+            '-' => "tiret".into(),
+            '_' => "tiret bas".into(),
+            '=' => "égal".into(),
+            '@' => "arobase".into(),
+            '&' => "esperluette".into(),
+            '%' => "pour cent".into(),
+            '$' => "dollar".into(),
+            '€' => "euro".into(),
+            '£' => "livre".into(),
+            '~' => "tilde".into(),
+            '^' => "accent circonflexe".into(),
+            '`' => "accent grave".into(),
+            '\'' => "apostrophe".into(),
+            '"' => "guillemet".into(),
+            '<' => "inférieur".into(),
+            '>' => "supérieur".into(),
+            '(' | ')' => "parenthèse".into(),
+            '[' | ']' => "crochet".into(),
+            '{' | '}' => "accolade".into(),
+            '°' => "degré".into(),
+            c if c.is_ascii_digit() => format!("chiffre {}", c),
+            c if c.is_alphabetic() => format!("lettre « {} »", c),
+            c => format!("caractère « {} »", c),
+        }
+    }
+    let chars: Vec<char> = p.chars().collect();
+    if chars.is_empty() {
+        return String::new();
+    }
+    if chars.iter().all(|&c| c == chars[0]) && chars.len() > 1 {
+        return format!("{} × {}", chars.len(), one(chars[0]));
+    }
+    chars.into_iter().map(one).collect::<Vec<_>>().join(" + ")
+}
+
+/// Pastille des Paramètres : suit la saisie du préfixe, avec son nom et un exemple.
+fn update_prefix_preview() {
+    let hs = h();
+    if hs.tile_set.is_null() {
+        return;
+    }
+    let p = get_text(hs.prefix).trim().to_string();
+    set_text(hs.tile_set, &p);
+    let tw = tile_width(p.chars().count());
+    let y = SET_BANNER + 10;
+    place(hs.tile_set, 300, y + 19, tw + 2, 36);
+    place(hs.p_name, 300 + tw + 12, y + 20, SET_CW - 24 - (300 + tw + 12), 18);
+    place(hs.p_example, 300 + tw + 12, y + 37, SET_CW - 24 - (300 + tw + 12), 18);
+    if p.is_empty() {
+        set_text(hs.p_name, "Préfixe obligatoire");
+        set_text(hs.p_example, "1 à 5 caractères, sans espace");
+    } else if p.chars().any(|c| c.is_whitespace()) {
+        set_text(hs.p_name, "Espace interdit");
+        set_text(hs.p_example, "1 à 5 caractères, sans espace");
+    } else {
+        set_text(hs.p_name, &prefix_name(&p));
+        set_text(hs.p_example, &format!("Exemple : vous tapez  {}bjr", p));
+    }
+    unsafe {
+        InvalidateRect(hs.settings, std::ptr::null(), 1);
+    }
+}
+
+/// Pastille de l'éditeur : préfixe appliqué (s'adapte à sa longueur).
+fn update_editor_tile() {
+    let hs = h();
+    if hs.tile_abbr.is_null() {
+        return;
+    }
+    let p = st(|s| s.cfg.prefixe.clone());
+    set_text(hs.tile_abbr, &p);
+    layout_main();
+    unsafe {
+        InvalidateRect(hs.main, std::ptr::null(), 1);
+    }
+}
+
+/// Dessin d'une pastille : cadre arrondi couleur d'accent, préfixe en grand et en gras.
+unsafe extern "system" fn tile_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match msg {
+        WM_PAINT => {
+            theme::buffered_paint(hwnd, |hdc, rc| {
+                let p = pal();
+                theme::fill(hdc, rc, p.bg);
+                let fill = mix(p.accent, if p.dark { p.surface } else { p.bg }, if p.dark { 30 } else { 12 });
+                let br = CreateSolidBrush(fill);
+                let pen = CreatePen(0 /* PS_SOLID */, sc(1).max(1), p.accent);
+                let ob = SelectObject(hdc, br as _);
+                let op = SelectObject(hdc, pen as _);
+                let r = sc(10);
+                RoundRect(hdc, rc.left, rc.top, rc.right - 1, rc.bottom - 1, r, r);
+                SelectObject(hdc, ob);
+                SelectObject(hdc, op);
+                DeleteObject(br as _);
+                DeleteObject(pen as _);
+                let mut buf = [0u16; 16];
+                let n = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32).max(0) as usize;
+                let t = String::from_utf16_lossy(&buf[..n]);
+                let tr = RECT { left: rc.left, top: rc.top, right: rc.right, bottom: rc.bottom - sc(1) };
+                theme::text(hdc, h().font_tile, p.accent, &t, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            });
+            0
+        }
+        WM_ERASEBKGND => 1,
+        WM_SETTEXT => {
+            let r = DefWindowProcW(hwnd, msg, wp, lp);
+            InvalidateRect(hwnd, std::ptr::null(), 0);
+            r
+        }
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
+/// Mélange de deux couleurs COLORREF : `pct` % de `a`, le reste de `b`.
+fn mix(a: u32, b: u32, pct: u32) -> u32 {
+    let ch = |c: u32, sh: u32| (c >> sh) & 0xFF;
+    let m = |sh: u32| (ch(a, sh) * pct + ch(b, sh) * (100 - pct)) / 100;
+    m(0) | (m(8) << 8) | (m(16) << 16)
+}
+
 fn layout_main() {
     let hs = h();
     if hs.main.is_null() || hs.list.is_null() {
@@ -1449,8 +1606,11 @@ fn layout_main() {
     let right = gx + rw - 13; // bord droit des contrôles
     place(hs.mode_lbl, x + 12, y0 + 24, right - (x + 12), 20);
     place(hs.abbr_lbl, x + 12, y0 + 56, 90, 20);
-    place(hs.abbr, x + 105, y0 + 53, 130, 24);
-    place(hs.trig_lbl, x + 245, y0 + 56, right - (x + 245), 20);
+    // Pastille du préfixe collée devant l'abréviation (2.2.5) : se lit comme ce qu'on tape
+    let tw = tile_width(try_st(|s| s.cfg.prefixe.chars().count()).unwrap_or(1));
+    place(hs.tile_abbr, x + 105, y0 + 49, tw - 4, 32);
+    place(hs.abbr, x + 105 + tw, y0 + 53, 130, 24);
+    place(hs.trig_lbl, x + 245 + tw, y0 + 56, right - (x + 245 + tw), 20);
     place(hs.label_lbl, x + 12, y0 + 88, 90, 20);
     place(hs.label, x + 105, y0 + 85, right - (x + 105), 24);
     place(hs.font_lbl, x + 12, y0 + 120, 90, 20);
@@ -1544,6 +1704,9 @@ fn build_settings_controls(p: HWND) {
     ctl(p, "STATIC", "Préfixe des abréviations :", 0, 0, 24, y + 28, 200, 20, 0, f);
     hs.prefix = ctl(p, "EDIT", "", es | WS_GROUP, 0, 230, y + 25, 60, 24, IDC_PREFIX, f);
     send(hs.prefix, EM_SETLIMITTEXT_, MAX_PREFIX_LEN, 0);
+    hs.tile_set = ctl(p, TILE_CLASS, "", 0, 0, 300, y + 19, 38, 36, 0, f);
+    hs.p_name = ctl(p, "STATIC", "", 0x0080, 0, 348, y + 20, 270, 18, 0, h().font_bold);
+    hs.p_example = ctl(p, "STATIC", "", 0x0080, 0, 348, y + 37, 270, 18, 0, f);
     ctl(p, "STATIC", "Coller au-delà de", 0, 0, 24, y + 62, 200, 20, 0, f);
     hs.seuil = ctl(p, "EDIT", "", es | ES_NUMBER as u32, 0, 230, y + 59, 60, 24, IDC_SEUIL, f);
     send(hs.seuil, EM_SETLIMITTEXT_, 6, 0);
@@ -1686,6 +1849,7 @@ unsafe extern "system" fn settings_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
                     set_hotkey_ctl(h().hotkey, 0, 0);
                     SetFocus(h().hotkey);
                 }
+                IDC_PREFIX if code == EN_CHANGE as u16 => update_prefix_preview(),
                 IDC_THEME if code == 1 /* CBN_SELCHANGE */ => {
                     let v = send(h().theme, CB_GETCURSEL, 0, 0).clamp(0, 2) as u8;
                     set_theme_setting(v);
@@ -1792,7 +1956,7 @@ unsafe fn ctl_color(hdc: HDC, ctl: HWND, msg: u32) -> LRESULT {
     }
     SetBkColor(hdc, p.bg);
     SetTextColor(hdc, p.text);
-    if ctl == hs.trig_lbl || ctl == hs.hint_lbl || ctl == hs.note_lbl || ctl == hs.font_note || ctl == hs.p_preview || ctl == hs.p_hint || ctl == hs.secret_info {
+    if ctl == hs.trig_lbl || ctl == hs.p_example || ctl == hs.hint_lbl || ctl == hs.note_lbl || ctl == hs.font_note || ctl == hs.p_preview || ctl == hs.p_hint || ctl == hs.secret_info {
         SetTextColor(hdc, p.muted);
     } else if ctl == hs.mode_lbl {
         let secret = try_st(|s| s.mode != TextMode::Normal).unwrap_or(false);
@@ -4212,6 +4376,7 @@ fn load_settings_into_ui() {
         )
     });
     set_text(hs.prefix, &prefix);
+    update_prefix_preview();
     set_hotkey_ctl(hs.hotkey, pm, pv);
     set_hotkey_ctl(hs.hotkey_win, wm, wv);
     set_text(hs.seuil, &seuil.to_string());
@@ -4336,6 +4501,7 @@ fn apply_settings() -> bool {
     refresh_list(cur);
     update_mode_label();
     update_trigger_label();
+    update_editor_tile();
     tray_update();
     match r {
         Ok(()) => update_status(if kept.is_empty() { "Paramètres appliqués." } else { "Paramètres appliqués (raccourci inchangé)." }),
@@ -5626,6 +5792,20 @@ mod tests {
 #[cfg(test)]
 mod ui_layout_tests {
     use super::*;
+
+    #[test]
+    fn nom_du_prefixe() {
+        assert_eq!(prefix_name(";"), "point-virgule");
+        assert_eq!(prefix_name(",,"), "2 × virgule");
+        assert_eq!(prefix_name("//"), "2 × barre oblique");
+        assert_eq!(prefix_name(";:"), "point-virgule + deux-points");
+        assert_eq!(prefix_name("x"), "lettre « x »");
+        assert_eq!(prefix_name(""), "");
+        assert_eq!(tile_width(1), 36);
+        assert!(tile_width(5) > tile_width(1));
+        assert_eq!(tile_width(9), tile_width(5));
+        assert_eq!(mix(0x00FF0000, 0x00000000, 50), 0x007F0000);
+    }
 
     #[test]
     fn cycle_des_tris() {

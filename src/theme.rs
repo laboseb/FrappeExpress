@@ -19,7 +19,7 @@ use windows_sys::Win32::Graphics::Gdi::{
     DeleteDC, DeleteObject, DrawTextW, EndPaint, FillRect, GetWindowDC, InvalidateRect,
     LineTo, MoveToEx, RedrawWindow, ReleaseDC, RoundRect, SelectObject, SetBkMode, SetBrushOrgEx,
     SetStretchBltMode, SetTextColor, StretchBlt, HBITMAP, HBRUSH, HDC, HFONT, PAINTSTRUCT,
-    DT_CENTER, DT_LEFT, DT_SINGLELINE, DT_VCENTER, RDW_ALLCHILDREN, RDW_ERASE, RDW_FRAME,
+    DT_CENTER, DT_END_ELLIPSIS, DT_LEFT, DT_RIGHT, DT_SINGLELINE, DT_VCENTER, RDW_ALLCHILDREN, RDW_ERASE, RDW_FRAME,
     RDW_INVALIDATE, RDW_UPDATENOW, SRCCOPY,
 };
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
@@ -368,6 +368,11 @@ pub fn style_control(hwnd: HWND) {
                 allow_dark_for_window(header, dark);
                 set_theme(header, if dark { Some("DarkMode_ItemsView") } else { None });
             }
+            // Texte des en-têtes : le thème sombre du contrôle d'en-tête garde un texte noir sur
+            // certaines versions de Windows ; il est recoloré par le dessin personnalisé (2.2.5).
+            unsafe {
+                SetWindowSubclass(hwnd, Some(listview_proc), 0x4646, 0);
+            }
             let p = pal();
             unsafe {
                 SendMessageW(hwnd, 0x1000 + 1 /* LVM_SETBKCOLOR */, 0, p.surface as isize);
@@ -501,6 +506,82 @@ pub unsafe fn buffered_paint(hwnd: HWND, f: impl FnOnce(HDC, &RECT)) {
 }
 
 // ---------------------------------------------------------------- Boutons et cases à cocher (sombre)
+/// Liste : recolore le texte des en-têtes de colonnes selon le thème (NM_CUSTOMDRAW de l'en-tête,
+/// reçu par la liste qui en est la fenêtre parente).
+unsafe extern "system" fn listview_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize, _: usize) -> LRESULT {
+    if msg == WM_NCDESTROY {
+        RemoveWindowSubclass(hwnd, Some(listview_proc), id);
+        return DefSubclassProc(hwnd, msg, wp, lp);
+    }
+    if msg == WM_NOTIFY && lp != 0 {
+        let hdr = &*(lp as *const windows_sys::Win32::UI::Controls::NMHDR);
+        let header = SendMessageW(hwnd, 0x1000 + 31 /* LVM_GETHEADER */, 0, 0) as HWND;
+        if hdr.hwndFrom == header && hdr.code == 0u32.wrapping_sub(12) /* NM_CUSTOMDRAW */ {
+            let cd = &*(lp as *const windows_sys::Win32::UI::Controls::NMCUSTOMDRAW);
+            return match cd.dwDrawStage {
+                0x0001 /* CDDS_PREPAINT */ => 0x20, /* CDRF_NOTIFYITEMDRAW */
+                0x0001_0001 /* CDDS_ITEMPREPAINT */ => {
+                    let p = pal();
+                    if p.dark {
+                        // 2.2.5 : en sombre, Windows peut redessiner le texte des en-têtes en noir
+                        // (notamment avec les flèches de tri) : dessin complet par Frappe Express.
+                        paint_dark_header_item(header, cd);
+                        return 0x04; /* CDRF_SKIPDEFAULT */
+                    }
+                    SetTextColor(cd.hdc, p.text);
+                    0 /* CDRF_DODEFAULT */
+                }
+                _ => 0,
+            };
+        }
+    }
+    DefSubclassProc(hwnd, msg, wp, lp)
+}
+
+/// En-tête de colonne en thème sombre : fond, séparateur, libellé clair et flèche de tri.
+unsafe fn paint_dark_header_item(header: HWND, cd: &windows_sys::Win32::UI::Controls::NMCUSTOMDRAW) {
+    use windows_sys::Win32::UI::Controls::HDITEMW;
+    let p = pal();
+    let hdc = cd.hdc;
+    let rc = cd.rc;
+    let hot = cd.uItemState & 0x0040 /* CDIS_HOT */ != 0;
+    let pressed = cd.uItemState & 0x0001 /* CDIS_SELECTED */ != 0;
+    fill(hdc, &rc, if pressed { p.btn_down } else if hot { p.btn_hot } else { p.surface });
+    // Séparateur vertical et filet bas
+    let sep = RECT { left: rc.right - 1, top: rc.top + 3, right: rc.right, bottom: rc.bottom - 3 };
+    fill(hdc, &sep, p.border);
+    hline(hdc, rc.left, rc.right, rc.bottom - 1, p.border);
+    // Libellé et format de la colonne
+    let mut buf = [0u16; 128];
+    let mut item: HDITEMW = std::mem::zeroed();
+    item.mask = 0x0002 /* HDI_TEXT */ | 0x0004 /* HDI_FORMAT */;
+    item.pszText = buf.as_mut_ptr();
+    item.cchTextMax = buf.len() as i32;
+    SendMessageW(header, 0x1200 + 11 /* HDM_GETITEMW */, cd.dwItemSpec, &mut item as *mut _ as isize);
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let label = String::from_utf16_lossy(&buf[..len]);
+    let font = SendMessageW(header, WM_GETFONT, 0, 0) as HFONT;
+    let pad = 6;
+    let right_aligned = item.fmt & 0x0001 /* HDF_RIGHT */ != 0;
+    let tr = RECT { left: rc.left + pad, top: rc.top, right: rc.right - pad, bottom: rc.bottom };
+    let align = if right_aligned { DT_RIGHT } else { DT_LEFT };
+    text(hdc, font, p.text, &label, &tr, align | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    // Flèche de tri, en haut au centre comme dans l'Explorateur
+    let up = item.fmt & 0x0400 /* HDF_SORTUP */ != 0;
+    let down = item.fmt & 0x0200 /* HDF_SORTDOWN */ != 0;
+    if up || down {
+        let cx = (rc.left + rc.right) / 2;
+        let k = (crate::util::sc(4)).max(3);
+        let top = rc.top + 1;
+        for i in 0..k {
+            // Triangle plein, rangée par rangée (pointe en haut pour A-Z, en bas pour Z-A)
+            let half = if up { i } else { k - 1 - i };
+            let row = RECT { left: cx - half, top: top + i, right: cx + half + 1, bottom: top + i + 1 };
+            fill(hdc, &row, p.muted);
+        }
+    }
+}
+
 fn install_button(hwnd: HWND) {
     unsafe {
         SetWindowSubclass(hwnd, Some(button_proc), 0x4645, 0);
