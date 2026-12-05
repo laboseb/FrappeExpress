@@ -15,6 +15,11 @@ et dans le sujet « Historique des versions » de l'aide intégrée (`src/help.r
 
 ---
 
+## 2.2.5 — 05/12/2026
+
+- Préfixe affiché en grand dans une pastille (couleur d'accent, police Consolas grasse) : dans les Paramètres, à droite de la case, avec son nom en toutes lettres (« point-virgule », « 2 × barre oblique »…) et un exemple, mis à jour à chaque frappe ; dans le détail d'un texte ou d'une valeur secrète (y compris à abréviation masquée), collé devant la case Abréviation. La pastille s'élargit pour un préfixe de plusieurs caractères.
+- Thème sombre : texte des en-têtes de colonnes de la liste (N°, Abréviation, Libellé, Usages) illisible, noir sur gris foncé. L'en-tête est désormais entièrement dessiné par Frappe Express en thème sombre (fond, texte clair, séparateurs, survol, flèche de tri), quel que soit le comportement du thème Windows.
+
 ## 2.2.4 — 03/12/2026
 
 - Tri de la liste : clic sur l'en-tête « Abréviation » (ou « N° ») pour trier de A à Z puis de Z à A, sur « Libellé » de même (majuscules et accents ignorés), « Usages » inchangé. Flèche de tri dans l'en-tête ; tri mémorisé dans la configuration (`tri`).

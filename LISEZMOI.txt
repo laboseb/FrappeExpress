@@ -1,5 +1,5 @@
 ﻿============================================================================
-  FRAPPE EXPRESS — version 2.2.4
+  FRAPPE EXPRESS — version 2.2.5
   Insertion de textes prédéfinis au curseur, dans toutes les applications
   L'efficacité au bout des doigts
 ============================================================================
@@ -25,7 +25,7 @@ COMPILER (pas à pas)
        - génère l'installateur avec Inno Setup (6.4 à 7.x, testé avec 7.1.0).
   3. Résultat dans le dossier dist\ :
        FrappeExpress.exe                  exécutable autonome (portable)
-       FrappeExpress-Setup-2.2.4.exe      installateur
+       FrappeExpress-Setup-2.2.5.exe      installateur
 
   Prérequis : Rust (https://rustup.rs) avec les outils de compilation
   Visual Studio (C++), et Inno Setup.
